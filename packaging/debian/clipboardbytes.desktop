@@ -2,7 +2,7 @@
 Type=Application
 Name=ClipboardBytes
 Comment=Clipboard inspection and code classification
-Exec=clipboardbytes
+Exec=clipboardbytes --presentation-only
 Terminal=false
 Categories=Utility;
 StartupNotify=false

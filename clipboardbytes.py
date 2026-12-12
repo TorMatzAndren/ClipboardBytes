@@ -75,6 +75,15 @@ def native_configuration():
 def main():
     headless = "--headless" in sys.argv[1:]
     native_history = "--native-history" in sys.argv[1:]
+    presentation_only = "--presentation-only" in sys.argv[1:]
+
+    if native_history and presentation_only:
+        print(
+            "ClipboardBytes: conflicting acquisition modes",
+            file=sys.stderr,
+            flush=True,
+        )
+        return 2
 
     qt_argv = [
         argument
@@ -82,6 +91,7 @@ def main():
         if argument not in (
             "--headless",
             "--native-history",
+            "--presentation-only",
         )
     ]
 
@@ -120,7 +130,7 @@ def main():
         clipboard = ClipboardSignal(
             app,
             diagnostics=diagnostics,
-            history_enabled=not native_history,
+            history_enabled=not (native_history or presentation_only),
         )
 
     if native_history:
@@ -155,7 +165,11 @@ def main():
 
         native_consumer.start()
 
-    elif REGISTER.is_file() and access(REGISTER, X_OK):
+    elif (
+        not presentation_only
+        and REGISTER.is_file()
+        and access(REGISTER, X_OK)
+    ):
         register_writer = OrderedClipboardRegisterWriter(
             JarriClipboardRegister(),
             diagnostics=diagnostics,

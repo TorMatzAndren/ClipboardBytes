@@ -55,6 +55,12 @@ def valid_receipt():
         "byte_count": len(CONTENT),
         "observation_id": 42,
         "publication_replayed": False,
+        "publication_provenance": {
+            "representation_mime_type": "text/plain",
+            "publication_sequence": None,
+            "published_unix_seconds": None,
+            "published_nanoseconds": None,
+        },
     }
 
 

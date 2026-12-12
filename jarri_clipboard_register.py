@@ -66,10 +66,13 @@ class JarriClipboardRegister:
                 else None
             )
 
+            provenance = native.provenance()
+
             result = self._record(
                 native.observation,
                 publication_id=identity,
                 observed_at_utc=observed_at,
+                publication_provenance=provenance,
             )
 
             if not result.get("ok"):
@@ -102,6 +105,23 @@ class JarriClipboardRegister:
                     "Register receipt publication time mismatch"
                 )
 
+            committed = receipt.get(
+                "publication_provenance"
+            )
+
+            if (
+                not isinstance(committed, dict)
+                or committed.keys() != provenance.keys()
+                or any(
+                    type(committed[key]) is not type(value)
+                    or committed[key] != value
+                    for key, value in provenance.items()
+                )
+            ):
+                raise ValueError(
+                    "Register receipt publication provenance mismatch"
+                )
+
             if type(receipt.get("publication_replayed")) is not bool:
                 raise ValueError("Invalid Register replay status")
 
@@ -122,6 +142,7 @@ class JarriClipboardRegister:
         observation,
         publication_id=None,
         observed_at_utc=None,
+        publication_provenance=None,
     ):
         payload = observation.payload
         content = observation.content_bytes
@@ -152,6 +173,21 @@ class JarriClipboardRegister:
                 "--observed-at-utc",
                 observed_at_utc,
             ])
+
+        if publication_provenance is not None:
+            for field in (
+                "representation_mime_type",
+                "publication_sequence",
+                "published_unix_seconds",
+                "published_nanoseconds",
+            ):
+                value = publication_provenance[field]
+
+                if value is not None:
+                    command.extend([
+                        "--" + field.replace("_", "-"),
+                        str(value),
+                    ])
 
         if payload.kind:
             command.extend(["--kind", payload.kind])

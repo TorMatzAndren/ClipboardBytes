@@ -105,6 +105,23 @@ class NativeObservation:
     observation: ClipboardObservation
     chronology: PublicationChronology | None = None
 
+    def provenance(self):
+        chronology = self.chronology
+
+        return {
+            "representation_mime_type":
+                self.representation_mime_type,
+            "publication_sequence":
+                chronology.sequence
+                if chronology is not None else None,
+            "published_unix_seconds":
+                chronology.unix_seconds
+                if chronology is not None else None,
+            "published_nanoseconds":
+                chronology.nanoseconds
+                if chronology is not None else None,
+        }
+
 
 def validate_identity(identity):
     if not isinstance(identity, str) or not re.fullmatch(

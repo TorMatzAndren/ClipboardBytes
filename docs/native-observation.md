@@ -150,3 +150,50 @@ Store-local sequence is not globally comparable
 across independent stores or runtime resets.
 
 Production native ingestion remains disabled.
+
+## Canonical native publication provenance
+
+ClipboardBytes forwards the original representation
+MIME declaration independently of semantic MIME.
+
+Native publication sequence, UTC seconds and
+nanoseconds are forwarded without precision loss.
+
+Register persists these values in its canonical
+publication_provenance table.
+
+The native Register adapter requires exact returned
+provenance, including matching value types, before
+reporting successful ingestion.
+
+Missing, incomplete or conflicting provenance
+prevents acknowledgement of retained evidence.
+
+Existing graphical ingestion remains unchanged.
+
+Actual integration acceptance covers:
+
+- Distinct representation and semantic MIME.
+- Exact original content retrieval.
+- Permanent nanosecond chronology.
+- Provenance-preserving idempotent replay.
+- Delayed ingestion of earlier publications.
+
+Canonical ingestion IDs remain ingestion-order
+identifiers. Native chronology remains available
+even when delivery order differs from publication
+order.
+
+Native sequences are store-local, not globally
+comparable.
+
+The current provenance contract stores the selected
+representative payload, not every representation
+in a multi-representation bundle.
+
+Previously committed native receipts without
+provenance are not silently backfilled.
+
+The production application lifecycle remains
+unchanged. Native delivery requires the qualified
+Register implementation.

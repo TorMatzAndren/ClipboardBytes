@@ -93,6 +93,13 @@ class ChronologyValidationTests(unittest.TestCase):
         )
 
         receipt = delivery_tests.valid_receipt()
+
+        receipt["publication_provenance"] = {
+            "representation_mime_type": "text/plain",
+            "publication_sequence": 42,
+            "published_unix_seconds": 1_700_000_000,
+            "published_nanoseconds": 123_456_789,
+        }
         receipt["observed_at_utc"] = (
             chronology.observed_at_utc()
         )
@@ -129,6 +136,13 @@ class ChronologyValidationTests(unittest.TestCase):
         )
 
         receipt = delivery_tests.valid_receipt()
+
+        receipt["publication_provenance"] = {
+            "representation_mime_type": "text/plain",
+            "publication_sequence": 42,
+            "published_unix_seconds": 1_700_000_000,
+            "published_nanoseconds": 123_456_789,
+        }
         receipt["observed_at_utc"] = (
             "2026-01-01T00:00:00.000000Z"
         )

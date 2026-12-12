@@ -197,3 +197,62 @@ provenance are not silently backfilled.
 The production application lifecycle remains
 unchanged. Native delivery requires the qualified
 Register implementation.
+
+## Event-driven native delivery controller
+
+NativeConsumer owns one native CatCopy watch child
+through QProcess.
+
+The initial pending drain occurs after the native
+subscription announces readiness.
+
+Changed, cleared and resync notifications invalidate
+the previous pending namespace snapshot.
+
+A single delivery worker processes retained identities
+outside the graphical event loop.
+
+Notifications received during delivery are coalesced.
+Another finite drain follows when necessary.
+
+Healthy idle operation does not periodically enumerate
+pending observations.
+
+Delivery failures activate a single-shot exponential
+backoff timer. Successful delivery resets the delay.
+
+Watcher termination activates an independent bounded
+restart backoff. A restarted subscription drains the
+pending namespace after readiness.
+
+Shutdown stops new delivery, stops both timers,
+terminates the owned watcher and allows the current
+delivery transaction to finish.
+
+Unstarted observations remain pending.
+
+The watcher is an application-owned child, not an
+independent system service.
+
+No additional database or history authority is added.
+
+### Limitations
+
+The existing subprocess timeouts bound individual
+acquisition and ingestion operations. Shutdown may
+wait for a currently active delivery transaction.
+
+Native watch invalidations refer to selection state,
+not individual publication identities.
+
+A permanently corrupt pending namespace can prevent
+enumeration and requires explicit remediation.
+
+Backoff retries continue while unresolved failures
+exist. Healthy operation has no retry timer.
+
+Resource usage and watcher termination under forced
+parent death remain to be qualified.
+
+The controller is not yet activated by the production
+ClipboardBytes application lifecycle.

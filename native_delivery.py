@@ -87,8 +87,9 @@ class NativeDelivery:
         other independently retained observations from
         being attempted.
 
-        The current native enumeration order is identity
-        order, not original publication chronology.
+        Sequenced native observations are enumerated in
+        publication order. Legacy observations without
+        chronology retain deterministic identity order.
         """
         return [
             self.deliver(identity)

@@ -1,6 +1,6 @@
 # ClipboardBytes changelog
 
-## 0.3.0 — Unreleased
+## 0.3.0 — 2026-12-12
 
 - Introduce native CatCopy observation acquisition.
 - Preserve exact acquired representation bytes.
@@ -29,3 +29,12 @@
 
 Existing release documentation is preserved in
 docs/legacy-0.2-readme.md.
+
+## 0.3.0 qualification
+
+All 92 regression and integration tests passed,
+including actual native acquisition, graphical
+privacy propagation, canonical historical delivery,
+publication chronology and watcher lifetime tests.
+
+No tests were skipped.

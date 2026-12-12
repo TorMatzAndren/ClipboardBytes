@@ -16,14 +16,11 @@ application.
 
 ## Release status
 
-ClipboardBytes 0.3.0 is being prepared.
+Version: 0.3.0.
 
 The native historical acquisition implementation has
 passed actual production integration with CatCopy 1.0
 and Jarri Register.
-
-The currently installed candidate package may still
-carry the preceding package version.
 
 ## Installation
 

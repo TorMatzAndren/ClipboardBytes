@@ -8,7 +8,7 @@ export LC_ALL=C
 umask 022
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
-VERSION=0.2.0
+VERSION=0.3.0
 PACKAGE=clipboardbytes
 ARCH=all
 
@@ -79,6 +79,20 @@ install -m 0644 \
 install -m 0644 \
   "$ROOT/README.md" \
   "$PKGROOT/usr/share/doc/clipboardbytes/README.md"
+
+install -m 0644 \
+  "$ROOT/CHANGELOG.md" \
+  "$PKGROOT/usr/share/doc/clipboardbytes/CHANGELOG.md"
+
+while IFS= read -r -d '' document
+do
+  relative="${document#"$ROOT/"}"
+
+  install -D -m 0644 "$document" \
+    "$PKGROOT/usr/share/doc/clipboardbytes/$relative"
+done < <(
+  find "$ROOT/docs" -type f -name '*.md' -print0
+)
 
 find "$PKGROOT" -type d -exec chmod 0755 {} +
 find "$PKGROOT" -exec touch -h -d '@0' {} +

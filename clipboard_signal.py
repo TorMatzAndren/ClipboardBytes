@@ -16,9 +16,15 @@ class ClipboardSignal(QObject):
     observation_ready = pyqtSignal(object)
     payload_changed = pyqtSignal(object)
 
-    def __init__(self, app, diagnostics=None):
+    def __init__(
+        self,
+        app,
+        diagnostics=None,
+        history_enabled=True,
+    ):
         super().__init__()
         self._clipboard = app.clipboard()
+        self._history_enabled = history_enabled
         self._reader = ClipboardPayloadReader()
         self._diagnostics = diagnostics or ClipboardDiagnostics()
         self._last_callback_monotonic_ns = None
@@ -40,6 +46,12 @@ class ClipboardSignal(QObject):
         )
 
     def _on_clipboard_changed(self):
+        if not self._history_enabled:
+            # Native history is acquired independently.
+            # Coalesce graphical changes for presentation.
+            self._presentation_timer.start()
+            return
+
         callback_ns = time.monotonic_ns()
         sequence = self._diagnostics.next_sequence()
         callback_delta_ns = (
@@ -224,6 +236,10 @@ class ClipboardSignal(QObject):
 
     def _refresh_observed_change(self):
         """Compatibility helper for callers that explicitly request capture."""
+        if not self._history_enabled:
+            self.refresh()
+            return
+
         ownership_before = x11_clipboard_ownership()
         try:
             observation = self._reader.read_observation(
@@ -252,6 +268,9 @@ class ClipboardSignal(QObject):
         self._publish_pending_presentation()
 
     def _emit_observation(self, observation):
+        if not self._history_enabled:
+            return
+
         try:
             self.observation_ready.emit(observation)
         except Exception:
@@ -262,6 +281,19 @@ class ClipboardSignal(QObject):
             traceback.print_exc()
 
     def _publish_pending_presentation(self):
+        if not self._history_enabled:
+            try:
+                self.refresh()
+
+            except Exception:
+                print(
+                    "ClipboardBytes presentation acquisition failed:",
+                    flush=True,
+                )
+                traceback.print_exc()
+
+            return
+
         observation = self._pending_presentation
         self._pending_presentation = None
         if observation is None:

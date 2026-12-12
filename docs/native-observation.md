@@ -256,3 +256,76 @@ parent death remain to be qualified.
 
 The controller is not yet activated by the production
 ClipboardBytes application lifecycle.
+
+## Native application lifecycle
+
+ClipboardBytes supports an explicit native-history mode:
+
+    clipboardbytes --native-history
+
+For history-only operation:
+
+    clipboardbytes --headless --native-history
+
+Native headless operation uses QCoreApplication.
+It does not initialize graphical clipboard acquisition
+or the legacy graphical Register writer.
+
+Native graphical operation retains the existing
+presentation interface but does not emit historical
+Qt clipboard observations.
+
+Graphical presentation changes are coalesced through
+the existing presentation timer.
+
+Standalone and legacy graphical modes remain the
+default and preserve their previous acquisition
+semantics.
+
+Native configuration accepts:
+
+    CLIPBOARDBYTES_NATIVE_EXECUTABLE
+    CLIPBOARDBYTES_NATIVE_REGISTER
+    CATCOPY_STORE
+
+The native executable defaults to the catcopy-native
+executable resolved through PATH.
+
+The Register executable defaults to the existing
+deployed Register path.
+
+Explicit executable and store paths must be absolute.
+
+Missing native dependencies prevent startup.
+Native-history mode never silently falls back to
+legacy graphical history acquisition.
+
+The native controller belongs to the application
+lifecycle and is closed during graceful application
+shutdown.
+
+### Remaining deployment boundaries
+
+The production startup configuration is unchanged.
+
+Packaging must include the newly introduced native
+Python modules.
+
+The qualified Register executable must be deployed
+before native history is enabled.
+
+Native privacy propagation, publisher interruption
+qualification, forced parent termination and actual
+resource measurements remain outstanding.
+
+Normal graphical presentation remains dependent on
+the graphical interoperability adapter.
+
+Multiple independently launched consumers are not
+prevented by this application mode. Canonical native
+receipts provide idempotent ingestion, but production
+startup should establish one active history consumer.
+
+No periodic application signal-check timer is added.
+Graceful external process termination and forced
+termination require separate lifecycle qualification.

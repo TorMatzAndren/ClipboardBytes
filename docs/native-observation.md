@@ -329,3 +329,26 @@ startup should establish one active history consumer.
 No periodic application signal-check timer is added.
 Graceful external process termination and forced
 termination require separate lifecycle qualification.
+
+## Forced watcher lifetime containment
+
+NativeConsumer starts CatCopy with --watch-owned.
+
+The native watcher monitors its communication pipe
+alongside kernel selection notifications.
+
+Closing the application's read endpoint terminates
+the watcher without further clipboard activity.
+
+Forced-parent-death acceptance uses actual QProcess
+ownership, SIGKILL and Linux pidfd process identity.
+
+No parent PID polling, periodic lifetime timer or
+additional supervision daemon is introduced.
+
+The native executable must support --watch-owned.
+
+This qualification concerns the idle notification
+watcher. Interruption of active delivery transactions
+continues to rely on retained evidence and canonical
+idempotent Register receipts.

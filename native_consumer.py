@@ -130,7 +130,7 @@ class NativeConsumer(QObject):
 
         reader = self.delivery.reader
 
-        arguments = ["--watch"]
+        arguments = ["--watch-owned"]
 
         if reader.store is not None:
             arguments.extend([

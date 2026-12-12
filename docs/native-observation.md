@@ -59,3 +59,43 @@ graphical Register writer remain unchanged.
 Event-driven delivery, chronological metadata,
 Register receipt integration and migration remain
 separate implementation requirements.
+
+## Canonical native delivery
+
+JarriClipboardRegister.record_native reuses the
+existing Register ingestion implementation while
+supplying the native publication identity.
+
+The returned canonical receipt must match the
+publication identity, original content digest
+and byte count.
+
+NativeDelivery coordinates retained acquisition,
+canonical ingestion and acknowledgement.
+
+Acquisition or ingestion failures leave pending
+evidence untouched.
+
+Acknowledgement failure is distinguished from
+ingestion failure. A subsequent delivery can
+recover the original canonical Register receipt.
+
+The coordinator performs a finite pending drain.
+It does not introduce polling, automatic retry
+loops, additional databases or exclusive claims.
+
+The existing graphical ingestion interface and
+FIFO Register writer remain unchanged.
+
+Actual multimedia delivery is qualified against
+isolated native and canonical Register storage.
+
+The production application does not yet invoke
+NativeDelivery.
+
+Publication chronology, event-driven scheduling,
+complete privacy propagation and deployment
+remain outstanding.
+
+Only the representative native payload is stored
+under the existing Register observation contract.

@@ -35,7 +35,72 @@ class JarriClipboardRegister:
                 "error": "clipboard_register_exception",
             }
 
-    def _record(self, observation):
+    def record_native(self, native):
+        """Ingest verified native content and validate its receipt.
+
+        This method does not acknowledge CatCopy. The delivery
+        coordinator owns that separate transaction boundary.
+        """
+        try:
+            content = native.observation.content_bytes
+
+            if content is None:
+                raise ValueError("Missing native observation bytes")
+
+            digest = hashlib.sha256(content).hexdigest()
+
+            if digest != native.representation_sha256:
+                raise ValueError("Native observation digest mismatch")
+
+            from native_observation import validate_identity
+
+            identity = validate_identity(
+                native.publication_id
+            )
+
+            result = self._record(
+                native.observation,
+                publication_id=identity,
+            )
+
+            if not result.get("ok"):
+                return result
+
+            receipt = json.loads(result["stdout"])
+
+            if receipt.get("publication_id") != identity:
+                raise ValueError("Register receipt identity mismatch")
+
+            if receipt.get("content_sha256") != digest:
+                raise ValueError("Register receipt digest mismatch")
+
+            if receipt.get("byte_count") != len(content):
+                raise ValueError("Register receipt length mismatch")
+
+            observation_id = receipt.get("observation_id")
+
+            if (
+                type(observation_id) is not int
+                or observation_id <= 0
+            ):
+                raise ValueError("Invalid Register observation identity")
+
+            if type(receipt.get("publication_replayed")) is not bool:
+                raise ValueError("Invalid Register replay status")
+
+            return {
+                "ok": True,
+                "receipt": receipt,
+            }
+
+        except Exception as error:
+            return {
+                "ok": False,
+                "error": "native_register_delivery_failed",
+                "detail": str(error),
+            }
+
+    def _record(self, observation, publication_id=None):
         payload = observation.payload
         content = observation.content_bytes
 
@@ -53,6 +118,12 @@ class JarriClipboardRegister:
             "--provider",
             "ClipboardBytes",
         ]
+
+        if publication_id is not None:
+            command.extend([
+                "--publication-id",
+                publication_id,
+            ])
 
         if payload.kind:
             command.extend(["--kind", payload.kind])

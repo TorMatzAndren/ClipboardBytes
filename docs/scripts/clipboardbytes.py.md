@@ -1,12 +1,9 @@
 Title: clipboardbytes.py
-Date: 2026-04-24
-Updated: 2026-08-17
+Updated: 2026-12-12
 Author: Matz
 Type: script
 Subsystem: clipboardbytes
 File: clipboardbytes.py
-
----
 
 # clipboardbytes.py
 
@@ -14,45 +11,60 @@ File: clipboardbytes.py
 
 Application entrypoint and top-level orchestration.
 
-## Responsibilities
+## Application modes
 
-- create `QApplication`;
-- create `ConfigStore`;
-- create `ClipboardSignal`;
-- create `WindowManager`;
-- create the Jarri Clipboard Register adapter;
-- connect provenance observations to the Register adapter;
-- connect presentation updates to `WindowManager`;
-- perform the initial presentation-only clipboard inspection;
-- start the Qt event loop.
+The application explicitly separates native history,
+graphical presentation and legacy acquisition.
 
-## Flow
+Native headless mode creates QCoreApplication,
+NativeObservationReader, NativeDelivery and
+NativeConsumer.
 
-    QApplication
-      ↓
-    ClipboardSignal
-      ├── observation_ready
-      │       ↓
-      │   JarriClipboardRegister
-      │
-      └── payload_changed
-              ↓
-          WindowManager
+It does not create ClipboardSignal or the legacy
+graphical Register writer.
 
-Startup then calls:
+Native graphical mode additionally creates a
+presentation ClipboardSignal and WindowManager.
 
-    ClipboardSignal.refresh()
+Its graphical signal has historical acquisition
+disabled.
 
-The initial refresh updates presentation only.
+Presentation-only mode creates no native or legacy
+historical writer.
 
-It does not create a provenance observation.
+Native-history and presentation-only modes are
+mutually exclusive.
+
+Legacy mode retains the existing QApplication,
+ClipboardSignal and optional OrderedClipboardRegisterWriter.
+
+## Native lifecycle
+
+Native configuration is validated before Qt startup.
+
+Missing required native executables cause startup
+failure without automatic legacy fallback.
+
+The native consumer owns its watcher and delivery
+lifecycle.
+
+The consumer is closed during application shutdown.
+
+## Presentation lifecycle
+
+WindowManager receives presentation updates.
+
+Startup inspection updates presentation without
+creating a historical observation.
 
 ## Ownership
 
-No clipboard classification logic lives in this entrypoint.
+Clipboard classification belongs to the payload
+reader and classifier.
 
-No Jarri storage schema logic lives here.
+Native retention belongs to CatCopy.
 
-No UI rendering logic lives here.
+Canonical historical storage belongs to Register.
 
-The file only composes independently owned components.
+The entrypoint composes these components without
+implementing their storage or classification logic.

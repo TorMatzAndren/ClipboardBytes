@@ -1,5 +1,37 @@
 # Native CatCopy observation reader
 
+## Current release context
+
+Native observation acquisition, canonical receipt
+verification, publication chronology, event-driven
+delivery, owned watcher lifecycle and application
+integration are implemented.
+
+Native headless operation has passed actual
+production deployment qualification.
+
+The packaged application includes the native modules.
+
+The presentation-only mode prevents normal desktop
+launches from introducing another historical writer.
+
+The following sections retain chronological
+development milestones and their original limitations.
+Earlier outstanding-work statements are not the
+current deployment status.
+
+Current limitations include representative-payload
+selection rather than full bundle archival, in-memory
+acquisition of the representative payload, store-local
+chronology and runtime-local bounded pending evidence.
+
+Multiple independently launched consumers are not
+prohibited by the application itself.
+
+See the repository README for current mode selection
+and deployment guidance.
+
+
 NativeObservationReader acquires retained user
 clipboard publications using the CatCopy native CLI.
 

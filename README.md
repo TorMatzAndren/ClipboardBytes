@@ -1,501 +1,287 @@
-## Debian installation (v0.2.0)
+# ClipboardBytes
 
-Install the `.deb` from the GitHub v0.2.0 release:
+**Know what your clipboard contains.**
 
-```bash
-sudo apt install ./clipboardbytes_0.2.0_all.deb
-```
+ClipboardBytes is a Linux clipboard inspector and
+developer HUD with deterministic content classification,
+exact byte counts, clipboard exports and optional
+historical acquisition.
 
-Launch the desktop application:
+It provides a visible indication that clipboard contents
+have changed and identifies the actual captured payload.
 
-```bash
-clipboardbytes
-```
+ClipboardBytes was originally developed as a Windows
+utility and subsequently evolved into a Linux PyQt6
+application.
 
-Run without the overlay:
+## Release status
 
-```bash
-clipboardbytes --headless
-```
+ClipboardBytes 0.3.0 is being prepared.
 
-The package installs application sources under `/opt/clipboardbytes`
-and a launcher at `/usr/bin/clipboardbytes`. It does not require a
-development source checkout.
+The native historical acquisition implementation has
+passed actual production integration with CatCopy 1.0
+and Jarri Register.
 
-### Clipboard history and Jarri integration
+The currently installed candidate package may still
+carry the preceding package version.
 
-ClipboardBytes supports the external Jarri Clipboard Register.
-That component is separate from the Debian package. If its executable
-is unavailable, ClipboardBytes continues without persistent Jarri recording.
+## Installation
 
-v0.2.0 does not include an independent persistent clipboard-history
-database. Persistent recording requires the external register.
+Install the Debian package using your package manager.
 
-### XFCE and X11 clipboard ownership
+The package installs application sources under
+`/opt/clipboardbytes`, an executable launcher under
+`/usr/bin` and a desktop application entry.
 
-XFCE may transfer clipboard ownership after a screenshot.
-ClipboardBytes uses X11 ownership metadata and XRes process identification
-to recognize verified persistence handoffs.
+System requirements include Python 3, PyQt6 and the
+declared X11 library dependencies.
 
-Intentional repeated copies remain distinct events, even when their
-content is identical. Arbitrary time-based or hash-only deduplication
-is not used.
+The native historical acquisition mode additionally
+requires compatible CatCopy and Register executables.
 
-### Diagnostics
+These external components are not bundled into the
+ClipboardBytes package.
 
-Enable JSON Lines diagnostics:
+## Application modes
 
-```bash
-CLIPBOARDBYTES_DIAGNOSTICS=1 clipboardbytes --headless
-```
+ClipboardBytes separates graphical presentation from
+historical acquisition.
 
-Inspect XRes ownership from a source checkout:
+### Presentation only
 
-```bash
-python3 clipboard_xres_diagnostic.py
-```
+    clipboardbytes --presentation-only
 
-Diagnostics include hashes and event metadata, not clipboard plaintext.
+Inspect the graphical clipboard without starting a
+historical acquisition writer.
 
-### Build from source
+The packaged desktop launcher uses this mode.
 
-```bash
-python3 -m unittest discover -v
-./packaging/build-deb.sh
-```
+Use it when an independent historical consumer is
+already active.
 
-The `.deb` is written to `dist/`, without installing it.
+### Native historical acquisition
 
-### Development
+    clipboardbytes --native-history --headless
 
-```bash
-./run_clipboardbytes.sh
-./run_clipboardbytes.sh --headless
-```
+Consume retained native CatCopy publications without
+initializing a graphical clipboard listener or overlay.
 
-The development launcher resolves its directory automatically.
+This mode uses QCoreApplication and an application-owned
+native watcher.
 
-# ClipboardBytes (Linux)
+No graphical session is required for native headless
+historical acquisition.
 
-ClipboardBytes is a lightweight Linux clipboard inspector and developer clipboard HUD that shows exact byte size and content type in real time.
+To combine native historical acquisition with the HUD:
 
-Originally created as a **visible truth signal** for clipboard operations, it has evolved into a **deterministic content classifier** for developer workflows, including first-class Codex handoff transcripts and Jarri clipboard provenance.
+    clipboardbytes --native-history
 
----
+Run only one intended historical consumer for a given
+deployment.
 
-# Core purpose
+### Legacy graphical acquisition
 
-ClipboardBytes solves one problem:
+    clipboardbytes
 
-    "Did my clipboard actually update — and what is it?"
+or:
 
-It exists because clipboard operations can fail silently, lag, or paste stale content (e.g. browsers, ChatGPT, terminals, SSH, RDP).
+    clipboardbytes --headless
 
----
+These existing command-line modes preserve their
+previous graphical acquisition behavior.
 
-# Supported content types
+When the legacy external Register is available,
+graphical observations may be recorded historically.
 
-- Plain text with language hints
-- Codex handoff transcripts
-- JSON with structure size
-- Python
-- JavaScript
-- Rust
-- Go
-- Java
-- C#
-- Bash
-- HTML
-- CSS
-- Markdown
-- Mixed multi-file clipboard payloads
-- Images with resolution and byte size
-- Files and URLs
-
----
-
-# Core behavior
-
-- Monitors clipboard changes in real time
-- Shows UTF-8 byte size for text
-- Shows detected content type
-- Shows copy age
-- Uses color-coded overlay borders
-- Provides tooltip details (MIME type, confidence, raw formats, structure)
-- Exports clipboard payloads
-- Avoids guessing when classification is ambiguous
+Without the external Register, standalone clipboard
+inspection remains available.
 
-## Optional clipboard event diagnostics
+Legacy headless operation still uses the graphical
+clipboard and requires a graphical environment.
 
-For X11 duplicate-event investigations, start ClipboardBytes with
-`CLIPBOARDBYTES_DIAGNOSTICS=1`. Diagnostics are disabled by default and are
-written as JSON Lines to stderr. For example:
+Do not run legacy historical acquisition alongside
+native historical acquisition.
 
-```bash
-CLIPBOARDBYTES_DIAGNOSTICS=1 ./run_clipboardbytes.sh --headless \
-  2> /tmp/clipboardbytes-diagnostics.jsonl
-```
+Presentation-only and native-history flags cannot
+be combined.
 
-Stop the already-running ClipboardBytes instance before starting this command
-so the diagnostic run does not create a second observer. The trace records
-callback sequence and timing, process/thread identity, advertised MIME types,
-payload kind and SHA-256, acquisition result and duration, X11 CLIPBOARD and
-CLIPBOARD_MANAGER window/PID identities and owner executable when available,
-and correlated enqueue/register completion events. It never records clipboard
-payload bytes. The hash can still identify
-repeated content, so treat the diagnostic file as sensitive and remove it when
-the investigation is complete.
+## Presentation capabilities
 
-### XFCE clipboard persistence provenance
+ClipboardBytes provides:
 
-On X11, ClipboardBytes treats a byte-identical follow-up as the same logical
-copy only when the previous callback came from a non-manager owner and the
-current owner is confirmed as the live `xfsettingsd` process that also owns
-`CLIPBOARD_MANAGER`. The two selections may belong to distinct windows in that
-same X client. ClipboardBytes resolves their process identity through the
-X-Resource extension when available, with `_NET_WM_PID` as fallback;
-unavailable or mismatched identity fails open. Clipboard ownership must be
-stable across the current capture. Payload bytes, kind, and MIME type must match exactly.
-Only that persistence takeover callback is omitted from provenance; its
-original application observation is retained. Recopying the same content from
-an application creates another observation, and ownership changes to other
-applications are retained even when bytes match. If X11 ownership, manager
-selection, process identity, or payload data is unavailable or inconsistent,
-ClipboardBytes keeps the observation. No time window or hash-only rule is
-used.
+- Clipboard byte counts and content classification.
+- Image inspection, dimensions and export.
+- File and URI-list recognition.
+- Programming language and structured-data detection.
+- Codex handoff transcript recognition.
+- Mixed source-file payload classification.
+- Clipboard age and visual update indication.
+- Configurable, lockable and cloneable overlay windows.
 
----
+Classification remains independent of historical
+persistence.
 
-# Deterministic classification rule
+Ambiguous content is not assigned a definitive language
+classification merely because it contains code-like
+fragments.
 
-ClipboardBytes follows a strict rule:
-
-    Never guess. Only classify when structurally certain.
-
-If content is ambiguous, it falls back to text and may provide hints.
-
-Explicit artifact identity takes precedence over embedded syntax inference.
-For example, a canonical Codex handoff remains `CODEX` even when the
-transcript contains Python, Rust, shell commands, diffs, JSON, or prose.
-
-Example:
-
-    TEXT
-    UTF-8
-    contains python 54%, javascript 40%
-
----
-
-# Codex handoff transcripts
-
-ClipboardBytes recognizes canonical Codex handoff transcripts as a first-class
-clipboard artifact type.
-
-A Codex handoff is classified as `CODEX` before generic text or programming
-language inference. The transcript may contain Python, Rust, C, shell commands,
-JSON, diffs, tool output, prose, or several of these at once without being
-misclassified as `TEXT`, `MIXED`, or an incidental source language.
-
-Canonical handoffs may include a transport identity such as:
-
-    PATH: CODEX:thisrepo:0
-
-and session metadata including repository context.
-
-When Git repository provenance is available, ClipboardBytes carries that
-repository identity into its Jarri Clipboard Register integration. This allows
-downstream history and provenance tooling to distinguish Codex work by the
-repository in which the turn occurred rather than treating every Codex
-transcript as anonymous clipboard text.
-
-This is useful for repository-aware development workflows, clipboard history,
-Codex session handoff, and causal reconstruction of work across Jarri tools.
-
----
-
-# Mixed payload detection
-
-ClipboardBytes detects mixed content when clipboard text contains explicit multi-file or multi-structure payloads.
-
-Example:
-
-    MIXED
-    mixed file-bundle, json-like, js/tsx, css
-
-This is especially useful when copying multiple files into the clipboard.
-
----
-
-# Requirements
-
-## System
-
-- Debian Linux (X11 recommended)
-- Python 3
-
-## Dependencies
-
-Install required packages:
-
-    sudo apt update
-    sudo apt install python3 python3-pyqt6
-
-No virtual environment is required.
-
----
-
-# Install
-
-Create a project directory:
-
-    mkdir -p ~/projects/ClipboardBytes
-    cd ~/projects/ClipboardBytes
-
-Place all project files in this directory.
-
----
-
-# Run
-
-Run directly:
-
-    python3 clipboardbytes.py
-
----
-
-# Launcher (recommended)
-
-Create a launcher script:
-
-    cat > ~/projects/ClipboardBytes/run_clipboardbytes.sh <<'SCRIPT'
-    #!/usr/bin/env bash
-    cd "$HOME/projects/ClipboardBytes" || exit 1
-    exec /usr/bin/python3 clipboardbytes.py
-    SCRIPT
-
-    chmod +x ~/projects/ClipboardBytes/run_clipboardbytes.sh
-
-Run with:
-
-    ~/projects/ClipboardBytes/run_clipboardbytes.sh
-
----
-
-# Run without terminal
-
-    nohup ~/projects/ClipboardBytes/run_clipboardbytes.sh >/dev/null 2>&1 &
-
----
-
-# Autostart
-
-    mkdir -p ~/.config/autostart
-
-    cat > ~/.config/autostart/clipboardbytes.desktop <<EOF
-    [Desktop Entry]
-    Type=Application
-    Name=ClipboardBytes
-    Comment=Clipboard byte counter overlay
-    Exec=$HOME/projects/ClipboardBytes/run_clipboardbytes.sh
-    Terminal=false
-    X-GNOME-Autostart-enabled=true
-    EOF
-
----
-
-# UI behavior
-
-- Displays size and content type
-- Flash indicator on clipboard update
-- Always-on-top overlay
-- Static window size
-- One window on startup
-
-Right-click menu:
-
-- Lock / Unlock
-- Add clone
-- Remove
-- Exit
-
----
-
-# Clipboard observation and Jarri provenance
-
-ClipboardBytes distinguishes between two different event semantics.
-
-A real desktop clipboard transition produces a `ClipboardObservation`.
-
-A `ClipboardObservation` contains:
-
-- the classified `ClipboardPayload`;
-- the stable content bytes captured at the same observation edge.
-
-Real clipboard transitions emit `observation_ready` before presentation
-deduplication.
-
-This signal can feed the Jarri Clipboard Register so that repeated clipboard
-content remains distinct in temporal provenance even when its content identity
-has appeared before.
-
-Application startup is different.
-
-ClipboardBytes inspects the current clipboard when it starts so that the HUD
-can present current state, but startup inspection does not create a provenance
-observation because no new clipboard transition occurred.
-
-Presentation also remains independent from provenance.
-
-The HUD may suppress an identical repeated visual state, while every genuine
-clipboard transition can still be recorded historically.
-
-Presentation identity includes a SHA-256 digest of captured content, so
-different same-sized payloads are not accidentally treated as identical merely
-because their kind, MIME type, size, and subtype match.
-
-## Jarri Clipboard Register integration
-
-`jarri_clipboard_register.py` adapts `ClipboardObservation` into the Jarri
-Clipboard Register ingest interface:
-
-    /opt/jarri/tools/clipboard-register/clipboard_register.py
-
-The adapter sends the already-captured observation bytes.
-
-It does not reread the live desktop clipboard.
-
-Clipboard Register failures are contained so that provenance persistence
-cannot terminate the ClipboardBytes observer or HUD.
-
-The current integration has been exercised with:
-
-- ordinary text;
-- repeated identical text;
-- same-sized different text;
-- browser text;
-- file / URI-list clipboard content;
-- PNG images;
-- Jarri Workspace logical-tab screenshots.
-
-A 5016 × 2088 Workspace PNG of 987204 bytes was observed repeatedly with the
-same SHA-256 content identity while retaining separate temporal observations.
-
----
-
-# Persistence
-
-State is stored in:
+Existing window configuration is stored under:
 
     ~/.config/clipboardbytes/state.json
 
-Only locked windows are saved.
+## Native history architecture
 
-Example:
+The native historical consumer receives selection
+notifications from CatCopy.
 
-    {
-      "version": 1,
-      "windows": [
-        {
-          "id": "stable-window-id",
-          "screen": "HDMI-1",
-          "x": 220,
-          "y": 1032,
-          "locked": true
-        }
-      ]
-    }
+It enumerates retained pending publication identities,
+acquires a representative payload, verifies its exact
+byte count and SHA-256, classifies the captured bytes
+and submits the observation to the historical authority.
 
----
+A matching successful canonical receipt is required
+before acknowledging the pending publication.
 
-# Export behavior
+The consumer does not independently create another
+persistent history database.
 
-ClipboardBytes can export clipboard payloads.
+Publication identity, original representation MIME
+and available original chronology are preserved
+through the compatible Register contract.
 
-Examples:
+Repeated content can create distinct temporal
+observations when publication identities differ.
 
-- text → .txt
-- json → .json
-- html → .html
-- css → .css
-- code → language extension
-- images → .png or native format
-- file lists → .txt
-- mixed payloads → .txt
+Receipt-based idempotency prevents duplicate committed
+observations when delivery is retried.
 
----
+See [native historical acquisition](docs/native-observation.md) for detailed engineering
+records and limitations.
 
-# Project structure
+## Configuration
 
-    ClipboardBytes/
-    ├── clipboardbytes.py
-    ├── clipboard_signal.py
-    ├── clipboard_payload.py
-    ├── clipboard_exporter.py
-    ├── jarri_clipboard_register.py
-    ├── code_detector.py
-    ├── overlay_window.py
-    ├── window_manager.py
-    ├── config_store.py
-    ├── test_clipboard_register_integration.py
-    ├── run_clipboardbytes.sh
-    └── README.md
+Native history accepts these environment variables:
 
----
+- CLIPBOARDBYTES_NATIVE_EXECUTABLE
+- CLIPBOARDBYTES_NATIVE_REGISTER
+- CATCOPY_STORE
 
-# Platform notes
+The native executable defaults to catcopy-native
+resolved through PATH.
 
-## X11
+The Register executable defaults to the established
+Jarri Clipboard Register deployment path.
 
-Primary target. Expected to work correctly.
+Explicit executable and store paths must be absolute.
 
-## Wayland
+Native mode fails closed when its required executables
+are unavailable. It does not silently switch to legacy
+graphical acquisition.
 
-Limitations may include:
+CatCopy's retention policy must be configured
+separately.
 
-- always-on-top not guaranteed
-- window positioning restrictions
-- overlay behavior differences
+## Privacy and reliability
 
-## Taskbars / panels
+Native private publications are excluded by the native
+retention contract rather than by a global blacklist
+of content hashes.
 
-ClipboardBytes does NOT override taskbars or panels.
+Historical acquisition failures preserve pending
+evidence for retry when it remains available.
 
-This is intentional for cross-desktop compatibility.
+Healthy native acquisition is event-driven.
+It does not periodically enumerate pending publications.
 
----
+Retry and watcher-recovery timers are used only when
+necessary.
 
-# Stop ClipboardBytes
+The historical consumer owns its native watcher.
+The watcher terminates when its output readership
+disappears.
 
-From menu:
+Runtime pending evidence is bounded and is not
+persistent across reboot.
 
-- Right-click → Exit
+Clipboard privacy is not access control. Unrelated
+graphical applications and clipboard managers may
+still access or retain clipboard content.
 
-Or from terminal:
+The legacy graphical acquisition path must not be
+treated as a privacy-aware native history consumer.
 
-    pkill -f clipboardbytes.py
+## Production qualification
 
----
+Actual native headless acquisition and X11 synchronization
+have been exercised against a migrated historical
+database containing more than 36000 observations.
 
-# Design principles
+Ordinary publication delivery, private exclusion,
+chronology, receipt acknowledgement and historical
+continuity have been verified in the tested scenarios.
 
-- deterministic behavior
-- observable state
-- minimal implementation
-- no daemon
-- no tray icon
-- no unnecessary features
-- structured for future growth
+Measured production idle PSS for the Python consumer
+was 30361 KiB, with one thread and zero CPU ticks or
+context switches during a 10.002-second observation.
 
----
+Its native watcher used 776 KiB PSS over the same
+measurement.
 
-# Status
+These are host-specific observations, not universal
+memory or timing guarantees.
 
-Stable Linux-first PyQt6 clipboard inspector and developer HUD.
+## Development
 
-Evolving toward deterministic clipboard inspection, export, history, Codex handoff recognition, Git repository provenance, and explainable classification.
+From a source checkout:
 
----
+    ./run_clipboardbytes.sh --presentation-only
 
-# Author
+Run the regression suite:
+
+    /usr/bin/python3 -m unittest discover -v
+
+Native integration tests require actual candidate
+executables and isolated fixture configuration.
+Tests skipped due to missing candidates are not
+considered integration passes.
+
+Build the Debian package:
+
+    ./packaging/build-deb.sh
+
+The resulting package is written to dist/ by default.
+
+## Graphical platform limitations
+
+X11 is the established graphical presentation target.
+
+Wayland overlay placement, always-on-top behavior
+and clipboard accessibility depend on compositor
+capabilities.
+
+The native headless historical consumer does not
+depend on these graphical presentation capabilities.
+
+## Diagnostics
+
+Legacy graphical diagnostic tracing can be enabled
+with CLIPBOARDBYTES_DIAGNOSTICS=1.
+
+Diagnostic metadata may include content digests and
+process identities and should be treated as sensitive.
+
+Avoid starting an additional historical acquisition
+process merely to collect presentation diagnostics.
+
+## Documentation
+
+- [Native observation and delivery](docs/native-observation.md)
+- [Application orchestration](docs/scripts/clipboardbytes.py.md)
+- [Historical 0.2 documentation](docs/legacy-0.2-readme.md)
+
+Earlier milestone documents retain their original
+engineering context.
+
+## Author
 
 Tor Matz Andrén

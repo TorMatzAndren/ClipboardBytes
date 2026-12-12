@@ -51,6 +51,9 @@ SOURCES=(
   code_detector.py
   config_store.py
   jarri_clipboard_register.py
+  native_consumer.py
+  native_delivery.py
+  native_observation.py
   overlay_window.py
   window_manager.py
 )

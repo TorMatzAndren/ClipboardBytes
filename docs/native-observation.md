@@ -99,3 +99,54 @@ remain outstanding.
 
 Only the representative native payload is stored
 under the existing Register observation contract.
+
+## Original publication chronology
+
+Native observations optionally include a validated
+PublicationChronology object containing the native
+store-local sequence, UTC seconds and nanoseconds.
+
+Incomplete or malformed chronology is rejected.
+
+Legacy metadata without chronology remains supported.
+
+The original nanosecond timestamp is preserved in
+the native observation object.
+
+Register ingestion uses its existing observed-at-utc
+parameter, formatted as UTC with microsecond precision.
+
+Sub-microsecond precision is truncated when projecting
+the original timestamp into the Register contract.
+
+Successful native receipts must match the submitted
+original publication timestamp before acknowledgement.
+
+Delayed delivery therefore does not replace publication
+time with ingestion time.
+
+Native pending enumeration provides publication order.
+
+Successful sequential delivery preserves that order
+in canonical observation IDs.
+
+Idempotent replay preserves the original observation
+identity and publication timestamp.
+
+### Remaining limitations
+
+Register observation IDs still represent ingestion
+order. Out-of-order delivery following an earlier
+failed observation is not corrected by this change.
+
+Native sequence and original representation MIME
+are not yet persisted as independent canonical
+Register receipt attributes.
+
+A legacy observation without native chronology uses
+the existing Register ingestion-time behaviour.
+
+Store-local sequence is not globally comparable
+across independent stores or runtime resets.
+
+Production native ingestion remains disabled.

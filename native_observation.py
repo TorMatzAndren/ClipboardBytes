@@ -14,6 +14,7 @@ import re
 import subprocess
 
 from dataclasses import dataclass, replace
+from datetime import datetime, timezone
 from pathlib import Path
 
 from PyQt6.QtCore import QByteArray, QMimeData
@@ -27,11 +28,82 @@ from clipboard_payload import (
 
 
 @dataclass(frozen=True)
+class PublicationChronology:
+    sequence: int
+    unix_seconds: int
+    nanoseconds: int
+
+    def observed_at_utc(self):
+        timestamp = datetime.fromtimestamp(
+            self.unix_seconds,
+            tz=timezone.utc,
+        ).replace(
+            microsecond=self.nanoseconds // 1000,
+        )
+
+        return timestamp.isoformat(
+            timespec="microseconds"
+        ).replace("+00:00", "Z")
+
+
+def decode_chronology(metadata):
+    keys = (
+        "publication_sequence",
+        "published_unix_seconds",
+        "published_nanoseconds",
+    )
+
+    present = [
+        key in metadata
+        for key in keys
+    ]
+
+    if not any(present):
+        return None
+
+    if not all(present):
+        raise ValueError(
+            "Incomplete native publication chronology"
+        )
+
+    sequence, seconds, nanos = (
+        metadata[key]
+        for key in keys
+    )
+
+    if (
+        any(
+            type(value) is not int
+            for value in (sequence, seconds, nanos)
+        )
+        or not 1 <= sequence <= 2**64 - 1
+        or not 0 <= seconds <= 2**64 - 1
+        or not 0 <= nanos < 1_000_000_000
+    ):
+        raise ValueError(
+            "Invalid native publication chronology"
+        )
+
+    chronology = PublicationChronology(
+        sequence=sequence,
+        unix_seconds=seconds,
+        nanoseconds=nanos,
+    )
+
+    # Reject timestamps outside the supported
+    # canonical datetime range before ingestion.
+    chronology.observed_at_utc()
+
+    return chronology
+
+
+@dataclass(frozen=True)
 class NativeObservation:
     publication_id: str
     representation_mime_type: str
     representation_sha256: str
     observation: ClipboardObservation
+    chronology: PublicationChronology | None = None
 
 
 def validate_identity(identity):
@@ -206,6 +278,8 @@ class NativeObservationReader:
                 "Native publication identity mismatch"
             )
 
+        chronology = decode_chronology(metadata)
+
         representations = metadata["representations"]
 
         if not representations:
@@ -268,6 +342,7 @@ class NativeObservationReader:
             representation_mime_type=media,
             representation_sha256=digest,
             observation=observation,
+            chronology=chronology,
         )
 
     def acknowledge(self, identity):

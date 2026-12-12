@@ -58,9 +58,18 @@ class JarriClipboardRegister:
                 native.publication_id
             )
 
+            chronology = native.chronology
+
+            observed_at = (
+                chronology.observed_at_utc()
+                if chronology is not None
+                else None
+            )
+
             result = self._record(
                 native.observation,
                 publication_id=identity,
+                observed_at_utc=observed_at,
             )
 
             if not result.get("ok"):
@@ -85,6 +94,14 @@ class JarriClipboardRegister:
             ):
                 raise ValueError("Invalid Register observation identity")
 
+            if (
+                observed_at is not None
+                and receipt.get("observed_at_utc") != observed_at
+            ):
+                raise ValueError(
+                    "Register receipt publication time mismatch"
+                )
+
             if type(receipt.get("publication_replayed")) is not bool:
                 raise ValueError("Invalid Register replay status")
 
@@ -100,7 +117,12 @@ class JarriClipboardRegister:
                 "detail": str(error),
             }
 
-    def _record(self, observation, publication_id=None):
+    def _record(
+        self,
+        observation,
+        publication_id=None,
+        observed_at_utc=None,
+    ):
         payload = observation.payload
         content = observation.content_bytes
 
@@ -123,6 +145,12 @@ class JarriClipboardRegister:
             command.extend([
                 "--publication-id",
                 publication_id,
+            ])
+
+        if observed_at_utc is not None:
+            command.extend([
+                "--observed-at-utc",
+                observed_at_utc,
             ])
 
         if payload.kind:
